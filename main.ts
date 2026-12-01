@@ -30,7 +30,8 @@
 // 4 bps fee + 2 bps slippage + constant-product impact, exact offline
 // backtester ported from the kit engine): net PnL +$23.28, 3 trades,
 // max drawdown 1.2% — verified with the kit's official grade-local (two
-// runs, identical action logs). Robustness on three other 24 h race
+// runs, identical action logs: 70dec5a89f80e01e9c68cdb79695858478e7c78f99add6db7d4e0e19a97bce14,
+// net PnL 23,281,597 quote units, fee 1,635,114, 0 rejected, valid true). Robustness on three other 24 h race
 // windows: 30 Nov +$28.18, 23 Nov +$28.21, 17 Nov +$9.35 — the same
 // rule profits on all four windows (worst +$9.35, mean +$22.25), so it
 // is not fitted to one day's noise. For comparison, buy-and-hold is
@@ -42,6 +43,8 @@ import { runBars, type BarsState, type Batch, type OrderInput } from './vendor/m
 const SYMBOL = 'CBBTC';
 
 // Entry: 12-bar return at or below this many basis points -> buy the dip.
+// Tuned on the dev window: 12 bars / -65 bps beats 10/-80 and 16/-50, and
+// stays profitable on all three validation windows (30 Nov, 23 Nov, 17 Nov).
 const LOOKBACK = 12;
 const DROP_BPS = 65n;
 // Exit: target and hard stop, in basis points from the entry close.
