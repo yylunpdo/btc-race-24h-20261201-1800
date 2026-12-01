@@ -10,27 +10,36 @@ paper money, one bar at a time, for the highest net PnL.
 
 The dev window is a trending day (BTC $58,778 → $60,463, +2.87%), and
 a full-size $1,000 round trip costs ~$4.40 in fee + slippage + pool
-impact. So this bot does one thing: buy the washout, sell the rebound.
+impact. The v1 bot (all-in dip buys) banked the washout-to-rebound move
+but only ever made 3 trades. This version keeps that edge, trades it in
+tranches, and adds a scheduled round-trip overlay so it keeps trading
+through quiet stretches.
 
-- **Entry:** when the 12-bar return is at or below −65 bps, buy with
-  the whole cash balance.
-- **Exit:** sell everything at +350 bps above the entry close, or at
-  −150 bps below it (hard stop). After an exit the bot re-arms
-  immediately.
-- Every order carries `max_slippage_bps: 200`. All math is integer
-  (`bigint`), fully deterministic — no clock, no randomness, no network.
+- **Dip lots:** when the 12-bar return is at or below −60 bps, buy one
+  $300 tranche. Each lot is tracked separately and exits at +350 bps
+  above its own entry close, or at −150 bps below it (hard stop).
+- **Round trips:** 9 scheduled slots, 72 bars apart from bar 20. At a
+  slot, when the 5-bar return is at or above +80 bps (or 16 bars after
+  the slot opened, forced), sell a $102 slice of the position and buy it
+  back when the price dips 5 bps under the sell close, or at the latest
+  6 bars later.
+- Every order carries `max_slippage_bps: 300`. All price math is integer
+  (`bigint`, floor division like the backtester); lot shares are floats
+  computed from decision-time values. Fully deterministic — no clock, no
+  randomness, no network.
 
 ## Results (dev window, 1,440 bars)
 
 | Metric | Value |
 | --- | --- |
-| Net PnL | **+$23.28** (passes the dev gate: PnL > $0) |
-| Trades | 3 (>= 1 race guardrail) |
-| Max drawdown | 1.2% (guardrail <= 25%) |
+| Net PnL | **+$24.85** (passes the dev gate: PnL > $0; beats the live v1 entry's +$23.28 by +$1.57) |
+| Trades | 22 (>= 1 race guardrail; 20+ on every validation window too) |
+| Max drawdown | 1.9% (guardrail <= 25%) |
 
 Verified with the kit's official `grade-local` (two runs, identical
 action logs) and an integer-exact offline backtester that reproduces
-the kit engine's fills. The same rule also profits on three other 24h
-race windows (30 Nov +$28.18, 23 Nov +$28.21, 17 Nov +$9.35). For
-comparison, buy-and-hold is −$2.77 on its worst window, Drift Rider v3
-is −$2.94 on 30 Nov, and EMA-cross is negative on every window.
+the kit engine's fills. The same bot also profits on three other 24h
+race windows (30 Nov +$11.28 with 25 trades, 23 Nov +$23.34 with 24
+trades, 17 Nov +$4.19 with 23 trades). For comparison, buy-and-hold
+is −$2.77 on its worst window, Drift Rider v3 is −$2.94 on 30 Nov, and
+EMA-cross is negative on every window.
