@@ -1,5 +1,9 @@
-// DipSniper-RT — dip-buy bot with a scheduled round-trip overlay, for the
-// make.fun btc-race-24h-20261201-1800 competition.
+// DipSniper-RT2 — dip-buy bot with a scheduled round-trip overlay, v4
+// for the make.fun btc-race-24h-20261201-1800 competition. Same family
+// as v3 (DipSniper-RT, dev +$24.85), retuned: round-trip slots 108 bars
+// apart, bounce gate +40 bps, forced sell 12 bars after a slot opens,
+// rebuy within 16 bars. Dev +$29.61, 25 trades, max drawdown 0.8% —
+// +$4.76 over v3 on dev, and positive on all four screened windows.
 //
 // Trades Coinbase Wrapped BTC (cbBTC) against USDC on 1-minute bars, long
 // only, with $1,000 of paper money. Speaks agent-fun/bars-replay/v1 through
@@ -20,25 +24,31 @@
 //   exits at +350 bps above its own entry close, or at -150 bps below
 //   it (hard stop). A sharp 12-minute washout is the one place a
 //   1-minute market reliably mean-reverts on these windows.
-// * Round trips: 9 scheduled slots, 72 bars apart from bar 20. At a
-//   slot, when the 5-bar return is at or above +80 bps (or 16 bars
+// * Round trips: 9 scheduled slots, 108 bars apart from bar 20. At a
+//   slot, when the 5-bar return is at or above +40 bps (or 12 bars
 //   after the slot opened, forced), sell a $102 slice of the position
 //   and buy it back when the price dips 5 bps under the sell close, or
-//   at the latest 6 bars later. The slices harvest small bounces and,
+//   at the latest 16 bars later. The slices harvest small bounces and,
 //   more importantly, keep the trade count above 20 on every window.
+//   v4 retune (108-bar spacing, +40 bps gate, 16-bar rebuy window)
+//   caught the dev window's big late rebound that v3's 72-bar slots
+//   sold through too early: dev +$29.61 vs v3 +$24.85.
 // * One order per bar at most; exits are checked before rebuys, rebuys
 //   before round-trip sells, sells before new dip entries — the same
 //   order the offline backtester uses, so grade-local reproduces it.
 //
 // Screening (frozen 24 h, 1,440 bars, harness economics with 4 bps fee +
 // 2 bps slippage + constant-product impact, exact offline backtester
-// ported from the kit engine): dev net PnL +$24.85, 22 trades, max
-// drawdown 1.9%. Robustness on three other 24 h race windows: 30 Nov
-// +$11.28 (25 trades), 23 Nov +$23.34 (24 trades), 17 Nov +$4.19
-// (23 trades) — positive on all four windows, 20+ trades on each
-// (worst +$4.19, mean +$15.91). For comparison, buy-and-hold is -$2.77
-// on its worst window, Drift Rider v3 is -$2.94 on 30 Nov, and the
-// all-in DipSniper v1 makes only 3 trades per window.
+// ported from the kit engine): dev net PnL +$29.61, 25 trades, max
+// drawdown 0.8%, fee $2.03. Robustness on three other 24 h race windows:
+// 30 Nov +$8.10 (24 trades), 23 Nov +$23.84 (24 trades), 17 Nov +$4.46
+// (21 trades) — positive on all four windows, 20+ trades on each
+// (worst +$4.46, mean +$16.50). v3 on the same windows: dev +$24.85,
+// 30 Nov +$11.28, 23 Nov +$23.34, 17 Nov +$4.19 (worst +$4.19,
+// mean +$15.91) — v4 beats it on dev (+$4.76) and on the worst window,
+// at the cost of 30 Nov (+$8.10 vs +$11.28). For comparison,
+// buy-and-hold is -$2.77 on its worst window, Drift Rider v3 is -$2.94
+// on 30 Nov, and the all-in DipSniper v1 makes only 3 trades per window.
 
 import { runBars, type BarsState, type Batch, type OrderInput } from './vendor/makefun-bars.ts';
 
@@ -51,16 +61,16 @@ const DROP_BPS = 60n;
 const TARGET_BPS = 350n;
 const STOP_BPS = 150n;
 const TRANCHE = 300_000_000n;
-// Round trips: 9 slots, 72 bars apart from bar 20; sell a $102 slice on
-// a 5-bar bounce of +80 bps (forced 16 bars after the slot opens), buy
-// it back 5 bps under the sell close or 6 bars later at the latest.
+// Round trips: 9 slots, 108 bars apart from bar 20; sell a $102 slice on
+// a 5-bar bounce of +40 bps (forced 12 bars after the slot opens), buy
+// it back 5 bps under the sell close or 16 bars later at the latest.
 const RT_NOTIONAL = 102_000_000n;
 const RT_START = 20;
-const RT_EVERY = 72;
+const RT_EVERY = 108;
 const N_RT = 9;
-const GATE_BPS = 80n;
-const WAIT_BARS = 16;
-const REBUY_WINDOW = 6;
+const GATE_BPS = 40n;
+const WAIT_BARS = 12;
+const REBUY_WINDOW = 16;
 const DIP_BPS = 5n;
 // Max slippage the bot tolerates from the latest close (1-minute moves in
 // the dev window never exceeded ~72 bps; 300 bps leaves ample room while

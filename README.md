@@ -18,11 +18,13 @@ through quiet stretches.
 - **Dip lots:** when the 12-bar return is at or below −60 bps, buy one
   $300 tranche. Each lot is tracked separately and exits at +350 bps
   above its own entry close, or at −150 bps below it (hard stop).
-- **Round trips:** 9 scheduled slots, 72 bars apart from bar 20. At a
-  slot, when the 5-bar return is at or above +80 bps (or 16 bars after
+- **Round trips:** 9 scheduled slots, 108 bars apart from bar 20. At a
+  slot, when the 5-bar return is at or above +40 bps (or 12 bars after
   the slot opened, forced), sell a $102 slice of the position and buy it
   back when the price dips 5 bps under the sell close, or at the latest
-  6 bars later.
+  16 bars later. v4 retune of the v3 overlay (72 bars, +80 bps, 16-bar
+  wait, 6-bar rebuy): the wider spacing and longer rebuy window caught
+  the dev window's big late rebound that v3 sold through too early.
 - Every order carries `max_slippage_bps: 300`. All price math is integer
   (`bigint`, floor division like the backtester); lot shares are floats
   computed from decision-time values. Fully deterministic — no clock, no
@@ -32,14 +34,16 @@ through quiet stretches.
 
 | Metric | Value |
 | --- | --- |
-| Net PnL | **+$24.85** (passes the dev gate: PnL > $0; beats the live v1 entry's +$23.28 by +$1.57) |
-| Trades | 22 (>= 1 race guardrail; 20+ on every validation window too) |
-| Max drawdown | 1.9% (guardrail <= 25%) |
+| Net PnL | **+$29.61** (passes the dev gate: PnL > $0; beats the live v3 entry's +$24.85 by +$4.76) |
+| Trades | 25 (>= 1 race guardrail; 20+ on every validation window too) |
+| Max drawdown | 0.8% (guardrail <= 25%) |
 
 Verified with the kit's official `grade-local` (two runs, identical
 action logs) and an integer-exact offline backtester that reproduces
 the kit engine's fills. The same bot also profits on three other 24h
-race windows (30 Nov +$11.28 with 25 trades, 23 Nov +$23.34 with 24
-trades, 17 Nov +$4.19 with 23 trades). For comparison, buy-and-hold
+race windows (30 Nov +$8.10 with 24 trades, 23 Nov +$23.84 with 24
+trades, 17 Nov +$4.46 with 21 trades; worst +$4.46, mean +$16.50).
+v3 on the same windows: dev +$24.85, 30 Nov +$11.28, 23 Nov +$23.34,
+17 Nov +$4.19. For comparison, buy-and-hold
 is −$2.77 on its worst window, Drift Rider v3 is −$2.94 on 30 Nov, and
 EMA-cross is negative on every window.
